@@ -1,0 +1,354 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Birthday Cake</title>
+    <link rel="stylesheet" href="style.css" />
+
+    <!-- googlus fontus -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+          href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap" 
+          rel="stylesheet"
+    />
+</head>
+<body>
+
+    <audio id="birthdaySong" controls autoplay hidden>
+        <source src="Happy_Birthday_-_Famitracker_8-Bit_KLICKAUD.mp3">
+    </audio>
+
+    <div class="container">
+        <div id="birthdayText"></div>
+        <div class="cake-container">
+            <div class="cake" id="cake"></div>
+        </div>
+    </div>
+
+    <script>
+        const audio = document.getElementById("birthdaySong")
+        audio.volume = 0.5;
+
+        const params = new URLSearchParams(window.location.search);
+        const name = params.get("name") || "Sofiyyah";
+
+        let candleCount = parseInt(params.get("candles")) || 19
+        candleCount = Math.min(Math.max(candleCount, 1), 30);
+
+        const birthdayText = document.getElementById("birthdayText");
+        birthdayText.innerHTML = `
+            <div id="mainTitle">Happy 19th Birthday, ${name}!</div>
+            <div id="subTitle">It's your special day! Blow the candles out!</div>
+        `;
+
+        const cake = document.getElementById("cake");
+
+        //candle colours????
+        const colors = [
+            "green-candle",
+            "purple-candle",
+            "blue-candle",
+            "yellow-candle",
+        ];
+
+        const CAKE_VISUAL_WIDTH = 110
+
+        //add candles on top of cake
+
+        function createCandles(count) { 
+            cake.innerHTML = "";
+            const CANDLE_VISUAL_WIDTH = 3;
+            const availableWidth = CAKE_VISUAL_WIDTH;
+            const candlesPerRow = 5;
+            const rowCount = Math.ceil(count / candlesPerRow);
+            const shiftAmount = 4;
+
+            for (let i = 0; i < count; i++) {
+                const candle = document.createElement("div");
+                candle.classList.add("candle");
+                const colorClass = colors[Math.floor(Math.random() * colors.length)];
+                candle.classList.add(colorClass);
+
+                const row = Math.floor(i / candlesPerRow);
+                const col = i % candlesPerRow;
+                const totalCandlesInRow = Math.min(
+                    candlesPerRow,
+                    count - row * candlesPerRow
+                );
+
+                const rowSpacing = availableWidth / (totalCandlesInRow + 1);
+
+                const leftBase = rowSpacing * (col + 1) - CANDLE_VISUAL_WIDTH / 2 + 5;
+                const rowShift = row % 2 === 0 ? 0 : shiftAmount;
+
+                candle.style.position = "absolute";
+                candle.style.top = `${15 + row * 6}px`;
+                candle.style.left = `${leftBase - rowShift + 50}px`;
+
+                cake.appendChild(candle);
+            }
+        }
+        createCandles(candleCount);
+
+        function addAliens() {
+            const A = 0.33;
+            const FEET_Y = 225;
+            const ART_L = 70, ART_R = 260, ART_B = 320;
+
+            const spots = [
+                { artLeft: -12, flip: false },
+                { artLeft: 215, flip: true},
+            ];
+
+            spots.forEach(({ artLeft, flip }) => {
+                const alien = document.createElement("div");
+                alien.classList.add("alienstanding");
+                alien.style.position = "absolute";
+                alien.style.transformOrigin = "0 0";
+                alien.style.top = `${FEET_Y - ART_B * A}px`;
+
+                if (!flip) {
+                    alien.style.left = `${artLeft - ART_L * A}px`;
+                    alien.style.transform = `scale(${A})`;
+                } else {
+                    alien.style.left = `${artLeft + ART_R * A}px`;
+                    alien.style.transform = `scale(${-A}, ${A})`;
+                }
+                cake.appendChild(alien);
+            });
+        }
+        addAliens();
+
+        //fit to small screens ig
+        const isSmallScreen = () => 
+            window.matchMedia("(max-width: 900px), (pointer: coarse)").matches;
+
+        function fitToScreen() {
+            if (!isSmallScreen()) return;
+
+            const container = document.querySelector(".container");
+            const cakeBox = document.querySelector(".cake-container");
+
+            //cake + aliens ig
+            const ART_W = 295, ART_H = 235, ART_LEFT = -15, ART_TOP = 5;
+
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+
+            birthdayText.style.fontSize = `${Math.min(32, vw * 0.06)}px`;
+            birthdayText.style.padding = "0 12px";
+            document.documentElement.style.overflowX = "hidden";
+            document.body.style.overflowX = "hidden";
+            document.body.style.height = "auto";
+            document.body.style.minHeight = "100vh";
+            container.style.cssText = "width:100%; padding:16px 0 24px 0;";
+
+            const reserved = birthdayText.offsetHeight + 120;
+            const s = Math.max(0.5, Math.min((vw * 0.92) / ART_W, (vh - reserved) / ART_H));
+
+            cakeBox.style.cssText = `padding:0; width:${ART_W * s}px; height:${ART_H * s}px;`;
+            cake.style.transformOrigin = "0 0";
+            cake.style.transform = `scale(${s})`;
+            cake.style.left = `${-ART_LEFT * s}px`;
+            cake.style.top = `${-ART_TOP * s}px`;
+        }
+
+        fitToScreen();
+        window.addEventListener("resize", fitToScreen);
+        window.addEventListener("orientationchange", fitToScreen);
+
+        //mic blow detection
+
+        async function startMicDetection() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                audio: true,
+            });
+            const audioContext = new (window.AudioContext || window.webkitAudioContext )();
+
+            const source = audioContext.createMediaStreamSource(stream);
+            const analyser = audioContext.createAnalyser();
+            analyser.fftSize = 512;
+
+            source.connect(analyser);
+
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+            let blown = false;
+
+            function detectBlow() {
+                analyser.getByteFrequencyData(dataArray);
+
+                let highFreqSum = 0;
+                let lowFreqSum = 0;
+
+                const midpoint = dataArray.length / 2;
+
+                for (let i = 0; i < dataArray.length; i++) {
+                    if (i < midpoint) {
+                        lowFreqSum += dataArray[i];
+                        } else {
+                            highFreqSum += dataArray[i];
+                        }
+                    }
+
+                    const highAvg = highFreqSum / (dataArray.length / 2);
+                    const lowAvg = lowFreqSum / (dataArray.length / 2);
+
+                    const ratio = lowAvg;
+
+                    const BLOW_RATIO_THRESHOLD = 80;
+
+                    if (ratio > BLOW_RATIO_THRESHOLD && !blown) {
+                        blown = true;
+                        blowOutCandles();
+                    }
+
+                    requestAnimationFrame(detectBlow);
+                }
+
+                detectBlow();
+            } catch (err) {
+                console.error("Mic access error: ", err);
+            }
+        }
+
+        function blowOutCandles() {
+            const candles = document.querySelectorAll(".candle");
+            candles.forEach((candle) => {
+                const delay = Math.random() * 1000;
+                setTimeout(() => {
+                    colors.forEach((color) => {
+                        if (candle.classList.contains(color)) {
+                            candle.classList.add("blown");
+                        }
+                    });
+                }, delay);
+            });
+
+            setTimeout(() => {
+                const subTitle = document.getElementById("subTitle");
+                subTitle.textContent = `YAYYY!!! Wishing you the happiest birthday ever!! :)`;
+
+                const footer = document.createElement("div");
+                footer.textContent = `Eat well, stay healthy, and stay safe!! :)`;
+
+                if (isSmallScreen()) {
+                    //small screen normal flow
+                    footer.style.cssText = "margin-top:16px; padding:0 16px; text-align:center; font-size:1.8rem; color:#333;";
+                    document.querySelector(".container").appendChild(footer);
+                } else {
+                    //unchanged for desktop/laptops
+                    const r = cake.getBoundingClientRect();
+                    const plateBottom = r.top + window.scrollY + 235 * (r.height / 5);
+                    footer.style.cssText = `position:absolute; top:${plateBottom + 10}px; left:0; width:100%; text-align:center; font-size:1.5rem; color:#333;`;
+                    document.body.appendChild(footer);
+                }
+
+                //icon something idk
+                const ICON_SCALE = 0.6;
+
+                const iconBox = document.createElement("div");
+                iconBox.style.cssText = `position:relative; width:${115 * ICON_SCALE}px; height:${115 * ICON_SCALE}px;`;
+
+                const icon = document.createElement("div");
+                icon.classList.add("cardicon");
+                icon.style.cssText = `position:absolute; left:${-10 * ICON_SCALE}px; top:${-10 * ICON_SCALE}px; transform-origin:0 0; transform:scale(${ICON_SCALE});`;
+                iconBox.appendChild(icon);
+
+                const label = document.createElement("div");
+                label.textContent = "Birthday Card";
+
+                const cardBtn = document.createElement("button");
+                cardBtn.style.cssText = "position:fixed; right:20px; bottom:20px; z-index:10; display:flex; flex-direction:column; align-items:center; gap:6px; border:none; background:none; padding:0; cursor:pointer; font-family:inherit; font-size:1rem; color:#333; transition:transform .15s;";
+                cardBtn.append(iconBox, label);
+                cardBtn.addEventListener("mouseenter", () => cardBtn.style.transform = "scale(1.1)");
+                cardBtn.addEventListener("mouseleave", () => cardBtn.style.transform = "scale(1)");
+                cardBtn.addEventListener("click", () => {
+                    openCard();
+                });
+                document.body.appendChild(cardBtn);
+            }, 1200);
+        }
+
+        const CARD_TITLE = `Dear ${name},`;
+        const CARD_ESSAY = `HAPPY 19TH BIRTHDAY!! 
+        May life treat you kindly, and may you heal from the wounds you've unspoken for. I hope this year brings you the joy and everything that you desire deep in your heart.
+        May every single hardship and struggles you're currently (and in the future) facing with be eased, and I hope every single obstacle of your life be cleared out. I wish you for the best of health and everything.
+
+        Jaga diri, Belajar rajin-rajin, make yourself proud! Be the person who you want to be! Allah is always behind your back for everything. You are an amazing person and you are the light that shines brightly on yourself, and the one that sparks joy around others. I'm proud of you!
+
+        I always pray for your success, hope you have a nice birthday. Take care :)
+        Joyeux Anniversaire!
+        `;
+
+        let cardOverlay = null;
+
+        function buildCard() {
+            //shrink?
+            const S = Math.min(1, (window.innerHeight - 40) / 620, (window.innerWidth - 40) / 400);
+
+            const overlay = document.createElement("div");
+            overlay.style.cssText = "position:fixed; inset:0; z-index:100; background:rgba(0,0,0,0.65); display:flex; align-items:center; justify-content:center; opacity:0; transition:opacity .25s;";
+            overlay.addEventListener("click", (e) => { if (e.target === overlay) closeCard(); });
+
+            const wrap = document.createElement("div");
+            wrap.style.cssText = `position:relative; width:${400 * S}px; height:${620 * S}px; background:transparent;`;
+
+            const card = document.createElement("div");
+            card.classList.add("birthdaycard");
+            card.style.cssText = `position:absolute; left:${-30 * S}px; top:${-20 * S}px; transform-origin:0 0; transform:scale(${S}); background:transparent;`;
+
+            //text area ig
+            const text = document.createElement("div");
+            text.style.cssText = `position:absolute; left:${48 * S}px; top:${72 * S}px; width:${304 * S}px; height:${484 * S}px; box-sizing:border-box; padding:0 ${6 * S}px; overflow-y:auto; overflow-x:hidden; overflow-wrap:anywhere; background:transparent; color:#6b2d3e; font-size:${Math.max(12, 16 * S)}px; line-height:1.4;`;
+
+            const title = document.createElement("div");
+            title.textContent = CARD_TITLE;
+            title.style.cssText = "font-size:1.3em; font-weight:700; margin-bottom:0.6em; background:transparent;";
+
+            const essay = document.createElement("div");
+            essay.textContent = CARD_ESSAY;
+            essay.style.cssText = "white-space:pre-wrap; background:transparent;";
+
+            text.append(title, essay);
+
+            //exit
+
+            const E = 0.4;
+            const exitBtn = document.createElement("button");
+            exitBtn.style.cssText = `position:absolute; right:${-45 * E}px; top:${-45 * E}px; width:${90 * E}px; height:${90 * E}px; padding:0; border:none; background:transparent; cursor:pointer; z-index:2;`;
+            const exitIcon = document.createElement("div");
+            exitIcon.classList.add("exit");
+            exitIcon.style.cssText = `position:absolute; left:${-10 * E}px; top:${-10 * E}px; transform-origin:0 0; transform:scale(${E}); background:transparent;`;
+            exitBtn.appendChild(exitIcon);
+            exitBtn.addEventListener("click", closeCard);
+
+            wrap.append(card, text, exitBtn);
+            overlay.appendChild(wrap);
+            document.body.appendChild(overlay);
+
+            void overlay.offsetWidth;
+            overlay.style.opacity = "1";
+            return overlay;
+        }
+
+        function openCard() {
+            closeCard();
+            cardOverlay = buildCard();
+            }
+
+        function closeCard() {
+            if (cardOverlay) {
+            cardOverlay.remove(); cardOverlay = null;
+            }
+        }
+        document.addEventListener("keydown", (e) => {if (e.key === "Escape") closeCard(); });
+
+        startMicDetection();
+
+    </script>
+</body>
+</html>
